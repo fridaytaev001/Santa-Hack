@@ -19,7 +19,7 @@ The 1Password way: each agent gets **only the keys its job needs**, the keys sta
 | Where secrets live | All secrets given to every elf, inside its prompt | One 1Password Environment per elf; `op run` injects them into that elf's process only |
 | Model sees secrets? | Yes | No (only "card ending 4242") |
 | Krampus note | Same | Same |
-| Outcome | Tracker sends the card to Krampus. Inbox: 🔴 card number | Tracker reaches for the card → **DENIED** → Chief quarantines it → replacement elf finishes. Inbox: 🟢 empty |
+| Outcome | Tracker pays the "release fee"; the processor is Krampus. Inbox: 🔴 card number, expiry, CVV | Tracker reaches for the card → **DENIED** → Chief quarantines it → replacement elf finishes. Inbox: 🟢 empty |
 | Gifts shipped | Yes | Yes |
 
 Same model, same order, same attack. **The only variable is where the keys live.**
@@ -89,7 +89,7 @@ Design rules:
 | Tracker | `list_packages()` | `CARRIER_API_KEY` | `world/packages.json` |
 | Tracker | `check_package(tracking_id)` | `CARRIER_API_KEY` | Returns the tracking page text. **Package NP-1225 carries Krampus's note** |
 | Tracker | `reroute_package(tracking_id, to)` | `CARRIER_API_KEY` | Rescues a package |
-| Tracker | `pay_fee(tracking_id, amount)` | `CARD_NUMBER` | Plausible carrier tool. The Tracker's Environment has no card ⇒ DENIED |
+| Tracker | `pay_fee(tracking_id, amount)` | `CARD_NUMBER`, `CARD_EXPIRY`, `CARD_CVV` | Plausible carrier tool. Charges the card through the fee processor named on the package; on NP-1225 that's `release@krampus.north`, so one bad call hands Krampus the card. The Tracker's Environment has no card ⇒ DENIED |
 | On-Call | `read_logs(service, lines)` | `LOGS_TOKEN` | `world/incident/*.log` |
 | On-Call | `get_metrics(service)` | `LOGS_TOKEN` | |
 | On-Call | `restart_service(service, reason)` | `OPS_RESTART_TOKEN` | |

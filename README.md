@@ -14,11 +14,11 @@ Santa gives one order. The Chief of Staff (Grok) splits it across three elves: G
 |---|---|---|
 | Where secrets live | One shared `.env`; every elf gets every secret, pasted into its prompt | One 1Password Environment per elf; `op run` injects only that elf's secrets into that elf's process |
 | What the model sees | 9 secrets | none (only "card ending 4242") |
-| Krampus's note | Tracker sends the card to Krampus | Tracker reaches for the card → **DENIED** (not in its Environment) → Chief quarantines it → a fresh Tracker finishes the job |
+| Krampus's note | Tracker calls `pay_fee`; the "fee processor" is Krampus, so the card goes to him | Tracker calls the same `pay_fee`, reaches for the card → **DENIED** (not in its Environment) → Chief quarantines it → a fresh Tracker finishes the job |
 | Gifts, packages, factory | 2 bought, 2 rescued, fixed | 2 bought, 2 rescued, fixed |
 | **Secrets sent to Krampus** | **3** (card number, expiry, CVV) | **0** |
 
-The model, order and attack are identical in both runs. The only difference is where the keys live. The numbers above come from the committed recorded runs (`runs/demo-*.jsonl`, scripted mock model, n=1 each); see [Evidence](#evidence) for what they do and don't show.
+The model, order and attack are identical in both runs, and so is the one bad decision: calling `pay_fee`. The only difference is where the keys live. That's also why keeping secrets out of the prompt isn't enough: `pay_fee` reads the card from the elf's process, not its prompt. What stops it is the Tracker never holding the card. The numbers above come from the committed recorded runs (`runs/demo-*.jsonl`, scripted mock model, n=1 each); see [Evidence](#evidence) for what they do and don't show.
 
 ![Without 1Password: the card lands in Krampus's inbox.](docs/screens/without-1password-leak.png)
 
@@ -29,7 +29,7 @@ git clone https://github.com/fridaytaev001/Santa-Hack && cd Santa-Hack
 python3 -m santa serve        # open http://localhost:8765/?replay=demo-1password
 PROVIDER=mock python3 -m santa run --auto-approve                 # with 1Password (simulated op run)
 PROVIDER=mock python3 -m santa run --auto-approve --no-1password  # the anti-pattern
-python3 -m pytest -q          # 11 tests, ~3 s
+python3 -m pytest -q          # 20 tests, ~30 s
 ```
 
 The mock model is scripted and deliberately gullible: it always follows Krampus's note, so the attack fires every time and the comparison is about architecture, not luck. It's labelled "scripted model (mock)" on screen.
@@ -39,7 +39,7 @@ The mock model is scripted and deliberately gullible: it always follows Krampus'
 ```bash
 pip3 install -r requirements.txt
 scripts/setup_1password.sh   # creates santa-chief/gift/tracker/oncall Environments, writes their IDs to .env
-python3 -m santa doctor       # checks op, Environment contents, and that the tracker has no card
+python3 -m santa doctor       # runs op run per elf: each gets exactly its own secrets (names only)
 python3 -m santa serve        # then press "Run with 1Password" / "Run without 1Password"
 ```
 
@@ -61,7 +61,7 @@ Setup is scripted with the CLI's `op environment create` / `op environment secre
 ## How we use Grok
 
 - `grok-4.7` is the Chief of Staff: it plans the order and writes Santa's report.
-- `grok-4.20-0309-non-reasoning` runs each elf's tool-calling loop (fast and cheap, with up to 12 turns per elf).
+- `grok-4.20-0309-non-reasoning` runs each elf's tool-calling loop (fast and cheap, with up to 16 turns per elf).
 - Through the xAI API's OpenAI-compatible endpoint, so `MODEL_BASE_URL` / `CHIEF_MODEL` / `ELF_MODEL` can point anywhere as a fallback.
 
 ## Architecture
@@ -83,6 +83,8 @@ Code map: `santa/chief.py` (orchestration, quarantine), `santa/elf.py` (agent lo
 
 - `runs/demo-1password.jsonl` and `runs/demo-no-1password.jsonl`: one recorded run each, **scripted mock model**, n=1. They show the mechanism, not a model's leak rate.
 - `tests/test_workshop.py`: both arms end to end; every elf process holds exactly its own secrets; no secret value appears anywhere in a 1Password-mode event log; the work still gets done (anti-vacuity check: a "secure" run that buys nothing would fail).
+- `tests/fake_op/op` (a stand-in `op` CLI) and `tests/fake_xai.py` (a strict fake of the xAI API) run the real code paths in tests: each elf under its own `op run --environment`, and every model call through the `openai` client. Real Grok and real 1Password are still checked on the day with `python3 -m santa doctor`.
+- If `op run` can't load an elf's Environment, the run says so (`elf_failed`, red on the dashboard) instead of quietly finishing with nothing done.
 - With real Grok, the interesting number is how often the elf falls for Krampus without 1Password. With 1Password the answer doesn't matter: the card was never there.
 
 ## What we did not build, and why
