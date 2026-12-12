@@ -21,11 +21,11 @@ def main() -> None:
     print(f"provider={config.provider()}  chief={config.model_for('chief')}  elf={config.model_for('gift')}\n")
     ok(sys.version_info >= (3, 9), f"Python {sys.version.split()[0]}", "Python 3.9+ needed")
     if config.provider() != "mock":
-        ok(importlib.util.find_spec("openai") is not None, "openai package", "pip install -r requirements.txt")
+        ok(importlib.util.find_spec("openai") is not None, "openai package", "pip3 install -r requirements.txt")
     ok(config.DEV_SECRETS.exists(), "dev/secrets.dev.env (fake test values)")
     op = shutil.which("op")
     if not ok(bool(op), "1Password CLI (op)", "Install: https://www.1password.dev/cli/get-started.md (2.43+)"):
-        print("\nWithout op you can still run: PROVIDER=mock python -m santa run --secrets dev")
+        print("\nWithout op you can still run: PROVIDER=mock python3 -m santa run --secrets dev")
         return
     version = subprocess.run(["op", "--version"], capture_output=True, text=True).stdout.strip()
     print(f"   op {version}")

@@ -1,10 +1,10 @@
 """santa: command line.
 
-  python -m santa run ["order"] [--no-1password] [--secrets onepassword|dev] [--pace 0.6] [--auto-approve]
-  python -m santa elf gift --task "..."            (normally started by the Chief)
-  python -m santa serve                             dashboard on http://localhost:8765
-  python -m santa approve <run_id> [request_id]     approve a purchase from the terminal
-  python -m santa doctor                            check keys, 1Password and Environments
+  python3 -m santa run ["order"] [--no-1password] [--secrets onepassword|dev] [--pace 0.6] [--auto-approve]
+  python3 -m santa elf gift --task "..."            (normally started by the Chief)
+  python3 -m santa serve                             dashboard on http://localhost:8765
+  python3 -m santa approve <run_id> [request_id]     approve a purchase from the terminal
+  python3 -m santa doctor                            check keys, 1Password and Environments
 """
 from __future__ import annotations
 

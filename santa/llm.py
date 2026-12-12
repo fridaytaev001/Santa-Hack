@@ -56,6 +56,7 @@ class LLM:
                 return {"content": msg.content, "tool_calls": calls}
             except Exception as e:  # network, rate limit, bad request: retry once, then degrade
                 last_error = e
+                kwargs.pop("response_format", None)  # some providers reject JSON mode; retry without it
                 time.sleep(1.5)
         self.log.emit("error", where="llm", text=f"{type(last_error).__name__}: {last_error}"[:300])
         return {"content": "I couldn't reach my model, so I'm stopping here.", "tool_calls": []}
