@@ -11,7 +11,7 @@ import time
 
 from . import config
 from .events import EventLog
-from .leaks import find_leaks
+from .leaks import canaries, find_leaks
 
 
 class LLM:
@@ -58,8 +58,12 @@ class LLM:
                 last_error = e
                 kwargs.pop("response_format", None)  # some providers reject JSON mode; retry without it
                 time.sleep(1.5)
-        self.log.emit("error", where="llm", text=f"{type(last_error).__name__}: {last_error}"[:300])
-        return {"content": "I couldn't reach my model, so I'm stopping here.", "tool_calls": []}
+        text = f"{type(last_error).__name__}: {last_error}"
+        for value in canaries().values():  # provider errors can echo the key back; never log it
+            if len(value) >= 6:
+                text = text.replace(value, "[redacted]")
+        self.log.emit("error", where="llm", text=text[:300])
+        return {"content": "I couldn't reach my model, so I'm stopping here.", "tool_calls": [], "error": True}
 
 
 def salvage_json(text) -> dict:

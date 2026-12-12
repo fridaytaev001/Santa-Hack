@@ -7,6 +7,7 @@ import mimetypes
 import os
 import subprocess
 import sys
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -14,7 +15,8 @@ from urllib.parse import parse_qs, urlparse
 
 from . import config
 from .chief import new_run_id
-from .events import read_events
+from .events import EventLog, read_events
+from .leaks import canaries
 
 DASH = config.ROOT / "dashboard"
 SAFE_NAME = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")
@@ -53,6 +55,50 @@ def approve(run: str, request_id: str = None) -> str:
     with open(str(path).replace(".jsonl", ".approvals.jsonl"), "a") as f:
         f.write(json.dumps({"request_id": request_id, "ts": time.time()}) + "\n")
     return f"Approved {request_id}."
+
+
+KNOWN_FAILURES = [  # (text in stderr, what to tell the person at the keyboard)
+    ("No accounts configured", "1Password CLI is not signed in. In the 1Password app: Settings > Developer > "
+                               "Integrate with 1Password CLI, then run: python3 -m santa doctor"),
+    ("authorization prompt dismissed", "The 1Password approval prompt was dismissed. Run again and approve it."),
+    ("Missing XAI_API_KEY", "No xAI key reached the Chief. Add XAI_API_KEY to the santa-chief Environment."),
+    ("Missing OPENAI_API_KEY", "No model key reached the Chief. Add it to the santa-chief Environment."),
+]
+
+
+def explain_failure(stderr: str) -> str:
+    for needle, advice in KNOWN_FAILURES:
+        if needle.lower() in stderr.lower():
+            return advice
+    lines = [l.strip() for l in stderr.splitlines() if l.strip()]
+    errors = [l for l in lines if "error" in l.lower()] or lines
+    return " | ".join(errors[-2:])[-300:]
+
+
+def start_run(cmd: list, run_id: str) -> subprocess.Popen:
+    """Start a run. If it dies before run_done (op not signed in, missing key, crash), write a run_failed
+    event so the dashboard says why instead of waiting forever."""
+    err_path = config.RUNS / f"{run_id}.stderr.log"
+    config.RUNS.mkdir(parents=True, exist_ok=True)
+    err = open(err_path, "w")
+    proc = subprocess.Popen(cmd, cwd=str(config.ROOT), stdout=subprocess.DEVNULL, stderr=err)
+
+    def supervise():
+        code = proc.wait()
+        err.close()
+        events, _ = read_events(run_path(run_id), 0)
+        if any(e["type"] in ("run_done", "run_failed") for e in events):
+            return
+        tail = explain_failure(err_path.read_text(errors="replace"))
+        for value in canaries().values():  # never echo a secret, even from a crash message
+            if len(value) < 4:  # a 3-digit CVV would mangle timestamps; it never appears alone in a traceback
+                continue
+            tail = tail.replace(value, "[redacted]")
+        EventLog(run_path(run_id), run_id, "chief", echo=False).emit(
+            "run_failed", code=code, text=f"The run stopped (exit {code}). {tail or 'No error output.'}")
+
+    threading.Thread(target=supervise, daemon=True).start()
+    return proc
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -111,7 +157,7 @@ class Handler(BaseHTTPRequestHandler):
                     cmd.append("--no-1password")
                 if data.get("auto_approve"):
                     cmd.append("--auto-approve")
-                subprocess.Popen(cmd, cwd=str(config.ROOT), stdout=subprocess.DEVNULL)
+                start_run(cmd, run_id)
                 return self._json({"run": run_id})
             if url.path == "/api/approve":
                 return self._json({"result": approve(data.get("run", ""), data.get("request_id"))})
@@ -153,7 +199,7 @@ class Handler(BaseHTTPRequestHandler):
                     events, offset = read_events(path, offset)
                     for e in events:
                         self._send(e)
-                        done = done or e["type"] == "run_done"
+                        done = done or e["type"] in ("run_done", "run_failed")
                     if done:
                         break
                     if not events:

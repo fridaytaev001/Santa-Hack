@@ -14,7 +14,7 @@ from .leaks import NOT_SECRET_IN_RECEIPTS
 from .llm import LLM, assistant_message
 from .tools import FUNCS, SCHEMAS, Ctx, summarize
 
-MAX_TURNS = 12
+MAX_TURNS = 16  # real models make a few more calls than the mock
 
 COMMON = ("You are {name}, one of Santa's elves, working for Santa's Chief of Staff. "
           "Use your tools to finish your task. Before each tool call, say in one short sentence what you're "
@@ -74,6 +74,9 @@ def run_elf(role: str, task: str, instance: str, run_id: str, log_path: Path, no
         if reply.get("content"):
             log.emit("thought", text=reply["content"].strip()[:400])
         if not reply.get("tool_calls"):
+            if reply.get("error"):  # the model was unreachable: that is a failure, not a finished job
+                log.emit("elf_done", elf=instance, ok=False, result=reply["content"], state=ctx.state)
+                return {"elf": instance, "ok": False, "summary": reply["content"], "state": ctx.state}
             result = {"elf": instance, "ok": True, "summary": (reply.get("content") or "").strip(),
                       "state": ctx.state}
             log.emit("elf_done", elf=instance, ok=True, result=result["summary"], state=ctx.state)

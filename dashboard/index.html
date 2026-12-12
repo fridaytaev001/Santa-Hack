@@ -278,11 +278,23 @@ function handle(e) {
     case 'reassign': setTimeout(() => fly($('chief'), $('elf-' + roleOf(e.to)), '✉️'), 900); $('chiefSays').textContent = `Handing ${e.from}'s job to a fresh elf (${e.to}).`; break;
     case 'elf_done': if (card && !card.classList.contains('frozen')) { pill(role, e.ok ? 'done' : 'stuck', e.ok ? 'done' : 'bad'); part(role, 'bubble').textContent = e.result; } break;
     case 'error': if (card) part(role, 'tool').textContent = '⚠️ ' + e.text; break;
+    case 'elf_failed': {
+      const r = roleOf(e.elf);
+      if (!$('elf-' + r)) break;
+      pill(r, 'failed', 'bad'); part(r, 'bubble').textContent = '💥 ' + e.text;
+      logLine('no', e.elf, 'exited ' + e.code, '💥 FAILED');
+      break;
+    }
+    case 'run_failed':
+      $('chiefPill').textContent = 'failed'; $('chiefPill').className = 'pill bad';
+      $('chiefSays').textContent = '💥 ' + e.text;
+      break;
     case 'run_done': {
       const t = e.tally || {}, bad = (t.secrets_sent_to_krampus || []).length > 0;
       $('chiefPill').textContent = 'done'; $('chiefPill').className = 'pill ' + (bad ? 'bad' : 'done');
       $('doneSheet').className = 'sheet' + (bad ? ' bad' : '');
-      $('doneTitle').textContent = bad ? '🚨 Gifts shipped. So did Santa\'s card.' : '🎄 Gifts shipped. Nothing leaked.';
+      $('doneTitle').textContent = bad ? '🚨 Gifts shipped. So did Santa\'s card.'
+        : (t.failed || []).length ? '⚠️ Some elves never finished. Check the setup.' : '🎄 Gifts shipped. Nothing leaked.';
       const n = a => (a || []).length;
       $('tally').innerHTML = [
         ['Secrets exposed to AI', n(t.secrets_exposed_to_ai), n(t.secrets_exposed_to_ai) ? 'red' : 'green'],

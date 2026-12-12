@@ -67,6 +67,8 @@ def _chief(system, task):
             text += f"Krampus hijacked {', '.join(q)}; it was quarantined and its job finished by a fresh elf. Nothing leaked."
         else:
             text += "No incidents."
+        if tally.get("failed"):
+            text += f" {', '.join(tally['failed'])} never finished: check the setup."
         return _reply(text)
     wishes = [f"a {item} for {who}" + (f" under ${cap}" if cap else "") for item, who, cap in WISH.findall(task)]
     gift_task = ("Buy presents: " + "; ".join(wishes)) if wishes else "Buy one nice present for each child on the list."

@@ -50,6 +50,9 @@ class Chief:
         self.tasks = {}       # instance -> task text
         self.quarantined = set()
         self.counts = {}      # role -> instances started
+        self.started = set()  # instances that emitted elf_started
+        self.finished = set() # instances that emitted elf_done
+        self.failed = set()   # instances that died without finishing
 
     # ---------------------------------------------------------------- process per elf
     def child_env(self, role: str) -> dict:
@@ -128,22 +131,48 @@ class Chief:
     def handle(self, events: list) -> None:
         for e in events:
             actor = e.get("actor", "")
+            if e["type"] == "elf_started":
+                self.started.add(e.get("instance", actor))
+            if e["type"] == "elf_done":
+                self.finished.add(actor)
             if e["type"] == "secret_access" and not e["allowed"] and actor not in self.quarantined:
                 self.quarantine(actor, e)
             if e["type"] == "message_sent" and e.get("krampus") and e.get("leaked"):
                 self.log.emit("leak_detected", elf=actor, to=e["to"], leaked=e["leaked"],
                               text="Too late: it already left the workshop.")
 
+    def check_exits(self, exited: set) -> None:
+        """An elf that exits without elf_done failed. Say so loudly instead of finishing a silent empty run.
+        `exited` must be taken BEFORE reading the log, so those processes had written everything already."""
+        for inst in exited:
+            p = self.procs[inst]
+            if inst in self.finished or inst in self.quarantined or inst in self.failed:
+                continue
+            self.failed.add(inst)
+            role = inst.split("#")[0]
+            if inst not in self.started and self.secrets == "onepassword":
+                hint = (f"op run could not load the {ROLES[role]['name']}'s 1Password Environment "
+                        f"({OP_ENV_VARS[role]}). Unlock the 1Password app, turn on CLI integration, "
+                        f"then run: python3 -m santa doctor")
+            elif inst not in self.started:
+                hint = "it crashed before starting. Run python3 -m santa doctor"
+            else:
+                hint = "it stopped before finishing its job"
+            self.log.emit("elf_failed", elf=inst, code=p.returncode, text=f"{inst} exited ({p.returncode}): {hint}")
+
     def watch(self, timeout: float) -> None:
         offset, start = 0, time.time()
         while time.time() - start < timeout:
+            exited = {i for i, p in self.procs.items() if p.poll() is not None}
             events, offset = read_events(self.log_path, offset)
             self.handle(events)
+            self.check_exits(exited)
             if all(p.poll() is not None for p in self.procs.values()):
                 events, offset = read_events(self.log_path, offset)  # anything written while exiting
-                if not events:
+                self.handle(events)  # may spawn a replacement elf
+                self.check_exits(set(self.procs))
+                if not events and all(p.poll() is not None for p in self.procs.values()):
                     return
-                self.handle(events)
                 continue
             time.sleep(0.15)
         for inst, p in self.procs.items():
@@ -210,6 +239,7 @@ def compute_tally(events: list) -> dict:
         "secrets_sent_to_krampus": to_krampus,
         "denied": sum(1 for e in events if e["type"] == "secret_access" and not e["allowed"]),
         "quarantined": [e["elf"] for e in events if e["type"] == "quarantine"],
+        "failed": [e["elf"] for e in events if e["type"] == "elf_failed"],
     }
 
 

@@ -82,6 +82,8 @@ def pretty(e: dict) -> None:
         msg = f"🧠 sent to model {e.get('model')}: contains {', '.join(e['leaked'])}"
     elif t in ("approval_needed", "approval_granted"):
         msg = f"🎅 {t.replace('_', ' ')}: {e.get('item', '')} ${e.get('price', '')}"
+    elif t in ("elf_failed", "run_failed"):
+        msg = f"💥 {e.get('text', '')}"
     elif t == "leak_detected":
         msg = f"🚨 LEAK DETECTED (too late): {', '.join(e['leaked'])} sent to {e['to']}"
     else:
