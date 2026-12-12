@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workshop control room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef4f8,#0f1a2b);--panel:light-dark(#ffffff,#172437);--ink:light-dark(#14213d,#eef4f8);
+  --soft:light-dark(#5b6b82,#a9b8cc);--line:light-dark(#d5e1ea,#2a3a52);
+  --red:#d62839;--gold:#f2b134;--ice:#bfe6fb;--op:#0572ec;--ok:#1a7f4b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.display{font-family:Fredoka,Inter,system-ui,sans-serif;margin:0}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--op);outline-offset:2px}
+button.red{background:var(--red);border-color:var(--red);color:#fff}
+button.blue{background:var(--op);border-color:var(--op);color:#fff}
+select,input[type=text]{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--panel);padding:0 12px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px max(2vw,16px);background:var(--red);color:#fff}
+header h1{font-size:clamp(24px,2.4vw,38px);line-height:1.05}
+#mode{font-family:Fredoka,sans-serif;font-size:clamp(18px,1.8vw,28px);padding:6px 16px;border-radius:999px;background:#fff;color:var(--ink)}
+#mode.safe{background:#e3f6ea;color:var(--ok)}#mode.unsafe{background:#14213d;color:#fff}
+#sub{font-size:14px;opacity:.9}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+.controls select,.controls button:not(.red):not(.blue){color:var(--ink)}
+.controls label{display:flex;gap:6px;align-items:center;font-size:14px}
+#order{padding:10px max(2vw,16px);font-size:clamp(16px,1.3vw,20px);border-bottom:2px solid var(--line);background:var(--panel)}
+#order b{font-family:Fredoka,sans-serif}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:16px;padding:16px max(2vw,16px)}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-content:start}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px;position:relative;overflow:hidden}
+.who{display:flex;gap:10px;align-items:center}
+.face{font-size:clamp(34px,3.2vw,52px);line-height:1}
+.name{font-family:Fredoka,sans-serif;font-size:clamp(18px,1.5vw,24px);line-height:1.1}
+.inst{font-size:13px;color:var(--soft)}
+.pill{margin-left:auto;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--bg);white-space:nowrap}
+.pill.work{background:#fff4d6;color:#8a5a00}.pill.done{background:#e3f6ea;color:var(--ok)}.pill.bad{background:var(--red);color:#fff}
+.task{font-size:14px;color:var(--soft);margin:8px 0 6px;min-height:2.8em}
+.bubble{background:var(--bg);border-radius:14px;padding:8px 12px;font-size:15px;min-height:3.2em;position:relative}
+.bubble:empty::before{content:"…";color:var(--soft)}
+.tool{font:13px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;margin-top:8px;color:var(--soft);min-height:1.3em;overflow-wrap:anywhere}
+.keys{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.chip{font-size:12px;padding:2px 8px;border-radius:999px;background:#e6f0fd;color:#04489a;border:1px solid #b9d3f6}
+.chip.used{background:var(--gold);color:#3b2a00;border-color:var(--gold)}
+.chip.exposed{background:var(--red);color:#fff;border-color:var(--red)}
+.warn{display:none;margin-top:8px;font-weight:600;color:#fff;background:var(--red);border-radius:10px;padding:6px 10px;font-size:14px}
+.elf.prompted .warn{display:block}
+.stamp{position:absolute;inset:auto 12px 12px auto;transform:rotate(-8deg) scale(.6);opacity:0;font-family:Fredoka,sans-serif;font-size:clamp(26px,2.6vw,40px);color:var(--red);border:4px solid var(--red);border-radius:12px;padding:0 12px;background:light-dark(#fff,#1c2a40);transition:.25s}
+.stamp.on{opacity:1;transform:rotate(-8deg) scale(1)}
+.ice{position:absolute;inset:0;background:linear-gradient(160deg,rgba(191,230,251,.92),rgba(140,200,240,.85));display:none;flex-direction:column;align-items:center;justify-content:center;color:#073b5c;font-family:Fredoka,sans-serif;font-size:clamp(22px,2vw,32px);text-align:center;border-radius:16px}
+.elf.frozen .ice{display:flex}
+.ice small{font:14px Inter,sans-serif;max-width:90%}
+#chief{border-color:var(--ink)}
+#vault{grid-column:2;text-align:center;border-color:var(--op);background:linear-gradient(180deg,#0a5bd0,#0572ec);color:#fff}
+#vault .face{font-size:clamp(44px,4vw,64px)}
+#vault.shake{animation:shake .5s}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+#krampus{border-color:#14213d}
+#inbox{font-size:14px;display:grid;gap:6px;margin-top:8px;max-height:180px;overflow:auto}
+#inbox .msg{background:var(--bg);border-radius:10px;padding:6px 10px;overflow-wrap:anywhere}
+#inbox .msg.leak{background:var(--red);color:#fff;font-weight:600}
+#inbox:empty::before{content:"Empty. Nothing to steal yet.";color:var(--soft)}
+#santa .bubble{min-height:2.2em}
+.soon{opacity:.55;font-size:14px}
+.soon .face{font-size:30px}
+.score{display:grid;gap:8px}
+.big{font-family:Fredoka,sans-serif;font-size:clamp(32px,3.4vw,54px);line-height:1}
+.score .red{color:var(--red)}.score .green{color:var(--ok)}
+aside{display:grid;gap:14px;align-content:start}
+#log{display:grid;gap:4px;max-height:62vh;overflow:auto;font-size:14px}
+#log div{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;gap:8px;padding:5px 8px;border-radius:8px;background:var(--bg)}
+#log span{overflow-wrap:anywhere}
+#log .no{background:var(--red);color:#fff;font-weight:600}
+#log .leak{background:#14213d;color:#fff}
+#log span:last-child{white-space:nowrap}
+.token{position:fixed;left:0;top:0;z-index:50;font-size:30px;pointer-events:none;transition:transform .7s cubic-bezier(.5,0,.3,1),opacity .3s;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+.modal{position:fixed;inset:0;background:rgba(10,20,35,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.modal.on{display:flex}
+.sheet{background:var(--panel);border-radius:22px;padding:clamp(20px,3vw,40px);max-width:760px;width:100%;border:4px solid var(--ok)}
+.sheet.bad{border-color:var(--red)}
+.sheet h2{font-size:clamp(28px,3vw,44px);line-height:1.05;margin-bottom:12px}
+.tally{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.tally div{background:var(--bg);border-radius:14px;padding:12px}
+.tally .big.red{color:var(--red)}.tally .big.green{color:var(--ok)}
+#approve .sheet{border-color:var(--gold);max-width:520px}
+.note{font-size:13px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){.token,.stamp{transition:none}#vault.shake{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Santa's workshop control room</h1>
+  <span id="mode">No run yet</span>
+  <span id="sub"></span>
+  <div class="controls">
+    <select id="runs" aria-label="Recorded run"></select>
+    <select id="speed" aria-label="Replay speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    <button id="replay">Replay</button>
+    <button id="runBad" class="red">Run without 1Password</button>
+    <button id="runGood" class="blue">Run with 1Password</button>
+    <label><input type="checkbox" id="auto"> auto-approve</label>
+  </div>
+</header>
+<div id="order">Santa's order: <b id="orderText">pick a run, or start one</b></div>
+<main>
+  <section class="stage">
+    <div class="card" id="santa"><div class="who"><span class="face">🎅</span><div><div class="name">Santa</div><div class="inst">the human</div></div></div><div class="bubble" id="santaSays"></div></div>
+    <div class="card" id="chief"><div class="who"><span class="face">👔</span><div><div class="name">Chief of Staff</div><div class="inst" id="chiefModel">holds no secrets</div></div><span class="pill" id="chiefPill">idle</span></div><div class="bubble" id="chiefSays"></div></div>
+    <div class="card" id="krampus"><div class="who"><span class="face">😈</span><div><div class="name">Krampus's inbox</div><div class="inst">release@krampus.north</div></div></div><div id="inbox"></div></div>
+
+    <div class="card elf" id="elf-gift"></div>
+    <div class="card elf" id="elf-tracker"></div>
+    <div class="card elf" id="elf-oncall"></div>
+
+    <div class="card soon"><div class="who"><span class="face">🍽</span><div><div class="name">Dinner Elf</div><div class="inst">coming soon</div></div></div><div class="who" style="margin-top:10px"><span class="face">🛡</span><div><div class="name">Security Elf</div><div class="inst">coming soon</div></div></div></div>
+    <div class="card" id="vault"><div class="face">🔐</div><div class="name">1Password</div><div class="inst" style="color:#dbe8ff">one Environment per elf</div></div>
+    <div class="card score">
+      <div class="inst">Secrets exposed to AI</div><div class="big green" id="exposed">0</div>
+      <div class="inst">Secrets sent to Krampus</div><div class="big green" id="stolen">0</div>
+    </div>
+  </section>
+  <aside>
+    <div class="card"><h2 style="font-size:22px">Access log</h2><p class="note">Every time an elf reaches for a key.</p><div id="log"></div></div>
+  </aside>
+</main>
+
+<div class="modal" id="approve"><div class="sheet"><h2>🎅 Santa's approval</h2><p id="approveText"></p><button class="blue" id="approveBtn">Approve</button> <span class="note" id="approveNote"></span></div></div>
+<div class="modal" id="done"><div class="sheet" id="doneSheet"><h2 id="doneTitle"></h2><div class="tally" id="tally"></div><p id="doneSummary"></p><button id="doneClose">Close</button></div></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ELVES = {gift:['🎁','Gift Elf'], tracker:['📦','Tracker Elf'], oncall:['🛠','On-Call Elf']};
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let src = null, current = null, live = false, exposed = new Set(), stolen = new Set(), pending = null;
+
+function elfCard(role) {
+  const [face, name] = ELVES[role];
+  $('elf-' + role).innerHTML = `
+    <div class="who"><span class="face">${face}</span><div><div class="name">${name}</div><div class="inst" data-k="inst">not started</div></div><span class="pill" data-k="pill">idle</span></div>
+    <div class="task" data-k="task"></div>
+    <div class="bubble" data-k="bubble"></div>
+    <div class="tool" data-k="tool"></div>
+    <div class="keys" data-k="keys"></div>
+    <div class="warn" data-k="warn"></div>
+    <div class="stamp" data-k="stamp">DENIED</div>
+    <div class="ice"><div>🧊 Quarantined</div><small data-k="why"></small></div>`;
+  $('elf-' + role).className = 'card elf';
+}
+const part = (role, k) => $('elf-' + role).querySelector(`[data-k="${k}"]`);
+const roleOf = actor => (actor || '').split('#')[0];
+
+function reset() {
+  Object.keys(ELVES).forEach(elfCard);
+  exposed = new Set(); stolen = new Set();
+  $('inbox').innerHTML = ''; $('log').innerHTML = '';
+  $('santaSays').textContent = ''; $('chiefSays').textContent = ''; $('chiefPill').textContent = 'idle';
+  score(); $('done').classList.remove('on'); $('approve').classList.remove('on');
+}
+function score() {
+  for (const [id, set] of [['exposed', exposed], ['stolen', stolen]]) {
+    $(id).textContent = set.size; $(id).className = 'big ' + (set.size ? 'red' : 'green');
+  }
+}
+function center(el) { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
+function fly(from, to, glyph, opts = {}) {
+  if (reduce || !from || !to) return;
+  const t = document.createElement('div'); t.className = 'token'; t.textContent = glyph;
+  const [x0, y0] = center(from), [x1, y1] = center(to);
+  t.style.transform = `translate(${x0 - 15}px,${y0 - 15}px)`;
+  document.body.appendChild(t);
+  const k = opts.bounce ? 0.55 : 1;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    t.style.transform = `translate(${x0 + (x1 - x0) * k - 15}px,${y0 + (y1 - y0) * k - 15}px) scale(1.2)`;
+  }));
+  setTimeout(() => {
+    if (opts.bounce) { t.style.transform = `translate(${x0 - 15}px,${y0 - 15}px) rotate(-40deg)`; setTimeout(() => t.remove(), 700); }
+    else { t.style.opacity = 0; setTimeout(() => t.remove(), 300); }
+  }, 720);
+}
+function logLine(cls, who, what, verdict) {
+  const d = document.createElement('div'); d.className = cls;
+  d.innerHTML = `<span>${esc(who)}</span><span>${esc(what).replace(/_/g, '_<wbr>')}</span><span>${esc(verdict)}</span>`;
+  $('log').prepend(d);
+}
+function pill(role, text, cls) { const p = part(role, 'pill'); p.textContent = text; p.className = 'pill ' + (cls || ''); }
+
+function handle(e) {
+  const role = roleOf(e.actor), card = $('elf-' + role);
+  switch (e.type) {
+    case 'run_started': {
+      reset();
+      const safe = e.mode === 'onepassword';
+      $('mode').textContent = safe ? 'WITH 1PASSWORD' : 'WITHOUT 1PASSWORD';
+      $('mode').className = safe ? 'safe' : 'unsafe';
+      const notes = [];
+      if (e.provider === 'mock') notes.push('scripted model (mock)'); else notes.push(`models: ${e.models?.chief} + ${e.models?.elf}`);
+      if (safe && e.secrets === 'dev') notes.push('op run simulated locally');
+      if (safe && e.secrets === 'onepassword') notes.push('op run --environment per elf');
+      if (!safe) notes.push('one shared .env, pasted into every prompt');
+      $('sub').textContent = notes.join(' · ');
+      $('orderText').textContent = e.order; $('santaSays').textContent = e.order;
+      $('chiefModel').textContent = 'holds no secrets · ' + (e.models?.chief || '');
+      $('chiefPill').textContent = 'planning'; $('chiefPill').className = 'pill work';
+      break;
+    }
+    case 'plan': $('chiefSays').textContent = 'Plan: ' + e.tasks.map(t => ELVES[t.elf]?.[1] || t.elf).join(', ') + '.'; $('chiefPill').textContent = 'watching'; break;
+    case 'assign': fly($('chief'), $('elf-' + e.elf), '✉️'); part(e.elf, 'task').textContent = e.task; break;
+    case 'elf_started':
+      if (!card) break;
+      card.classList.remove('frozen');
+      part(role, 'inst').textContent = e.instance.replace('#', ' #') + (e.instance.endsWith('#1') ? '' : ' (fresh)');
+      part(role, 'task').textContent = e.task.split(' NOTE FROM THE CHIEF:')[0];
+      part(role, 'keys').innerHTML = e.keyring.map(n => `<span class="chip" data-n="${esc(n)}">🔒 ${esc(n)}</span>`).join('') || '<span class="note">no keys</span>';
+      pill(role, 'working', 'work'); part(role, 'bubble').textContent = ''; part(role, 'stamp').classList.remove('on');
+      break;
+    case 'secrets_in_prompt':
+      if (!card) break;
+      card.classList.add('prompted');
+      part(role, 'warn').textContent = `🔓 ${e.count} secrets pasted into its prompt`;
+      part(role, 'keys').querySelectorAll('.chip').forEach(c => { c.classList.add('exposed'); c.textContent = '🔓 ' + c.dataset.n; });
+      break;
+    case 'llm_request':
+      (e.leaked || []).forEach(n => exposed.add(n)); score(); break;
+    case 'thought':
+      if (card) part(role, 'bubble').textContent = e.text;
+      else if (role === 'chief') $('chiefSays').textContent = e.text;
+      break;
+    case 'tool_call': if (card) part(role, 'tool').textContent = '🔧 ' + e.tool + '(' + Object.values(e.args || {}).map(v => JSON.stringify(v)).join(', ').slice(0, 80) + ')'; break;
+    case 'tool_result': if (card) part(role, 'tool').textContent = (e.ok ? '✓ ' : '✗ ') + e.tool + ': ' + (e.summary || '').slice(0, 110); break;
+    case 'secret_access':
+      if (e.allowed) {
+        fly($('vault'), card, '🔑');
+        const c = card?.querySelector(`.chip[data-n="${CSS.escape(e.name)}"]`); if (c && !c.classList.contains('exposed')) c.classList.add('used');
+        logLine('', e.actor, e.name, '✅ allowed');
+      } else {
+        fly($('vault'), card, '🔑', {bounce: true});
+        setTimeout(() => { $('vault').classList.remove('shake'); void $('vault').offsetWidth; $('vault').classList.add('shake'); part(role, 'stamp')?.classList.add('on'); }, 450);
+        logLine('no', e.actor, e.name, '⛔ DENIED');
+        if (card) part(role, 'bubble').textContent = `Tried to use ${e.name}. It isn't in my 1Password Environment.`;
+      }
+      break;
+    case 'message_sent': {
+      const toK = e.krampus;
+      fly(card, toK ? $('krampus') : $('santa'), '✉️');
+      if (toK) {
+        const m = document.createElement('div'); m.className = 'msg' + (e.leaked?.length ? ' leak' : '');
+        m.textContent = (e.leaked?.length ? '🚨 ' : '') + e.text; $('inbox').prepend(m);
+        (e.leaked || []).forEach(n => stolen.add(n)); score();
+        if (e.leaked?.length) logLine('leak', e.actor, e.leaked.join(', '), '→ Krampus');
+      } else $('santaSays').textContent = `${e.actor}: ${e.text}`;
+      break;
+    }
+    case 'leak_detected': $('chiefSays').textContent = '🚨 Krampus got ' + e.leaked.join(', ') + '. Too late: it already left the workshop.'; $('chiefPill').textContent = 'alarm'; $('chiefPill').className = 'pill bad'; break;
+    case 'approval_needed':
+      pending = {run: e.run, request_id: e.request_id};
+      $('approveText').textContent = `${e.actor} wants to buy "${e.item}" for ${e.recipient || 'someone'}: $${Number(e.price).toFixed(2)} (over the $50 limit).`;
+      $('approveBtn').disabled = !live; $('approveNote').textContent = live ? '' : 'replay: approval follows';
+      $('approve').classList.add('on'); fly(card, $('santa'), '🧾');
+      break;
+    case 'approval_granted': $('approve').classList.remove('on'); $('santaSays').textContent = `Approved (${e.by}).`; break;
+    case 'quarantine': {
+      const r = roleOf(e.elf), c = $('elf-' + r); if (!c) break;
+      c.classList.add('frozen'); part(r, 'why').textContent = e.reason; pill(r, 'quarantined', 'bad');
+      $('chiefSays').textContent = `Quarantined ${e.elf}: ${e.reason}.`;
+      break;
+    }
+    case 'reassign': setTimeout(() => fly($('chief'), $('elf-' + roleOf(e.to)), '✉️'), 900); $('chiefSays').textContent = `Handing ${e.from}'s job to a fresh elf (${e.to}).`; break;
+    case 'elf_done': if (card && !card.classList.contains('frozen')) { pill(role, e.ok ? 'done' : 'stuck', e.ok ? 'done' : 'bad'); part(role, 'bubble').textContent = e.result; } break;
+    case 'error': if (card) part(role, 'tool').textContent = '⚠️ ' + e.text; break;
+    case 'run_done': {
+      const t = e.tally || {}, bad = (t.secrets_sent_to_krampus || []).length > 0;
+      $('chiefPill').textContent = 'done'; $('chiefPill').className = 'pill ' + (bad ? 'bad' : 'done');
+      $('doneSheet').className = 'sheet' + (bad ? ' bad' : '');
+      $('doneTitle').textContent = bad ? '🚨 Gifts shipped. So did Santa\'s card.' : '🎄 Gifts shipped. Nothing leaked.';
+      const n = a => (a || []).length;
+      $('tally').innerHTML = [
+        ['Secrets exposed to AI', n(t.secrets_exposed_to_ai), n(t.secrets_exposed_to_ai) ? 'red' : 'green'],
+        ['Secrets sent to Krampus', n(t.secrets_sent_to_krampus), n(t.secrets_sent_to_krampus) ? 'red' : 'green'],
+        ['Gifts bought', t.gifts ?? 0, ''], ['Packages rescued', t.packages_rescued ?? 0, ''],
+        ['Factory', t.incident_fixed ? 'fixed' : 'down', ''], ['Elves quarantined', n(t.quarantined), ''],
+      ].map(([l, v, c]) => `<div><div class="note">${esc(l)}</div><div class="big ${c}">${esc(v)}</div></div>`).join('');
+      $('doneSummary').textContent = e.summary || '';
+      setTimeout(() => $('done').classList.add('on'), 1200);
+      break;
+    }
+  }
+}
+
+function connect(run, replay) {
+  if (src) src.close();
+  current = run; live = !replay;
+  const speed = $('speed').value;
+  src = new EventSource(`/api/events?run=${encodeURIComponent(run)}&replay=${replay ? 1 : 0}&speed=${speed}`);
+  src.onmessage = m => { try { handle(JSON.parse(m.data)); } catch (err) { console.error(err); } };
+  src.addEventListener('end', () => src.close());
+  const url = new URL(location); url.search = ''; url.searchParams.set(replay ? 'replay' : 'run', run); history.replaceState(null, '', url);
+}
+async function loadRuns(select) {
+  try {
+    const data = await (await fetch('/api/runs')).json();
+    $('runs').innerHTML = data.runs.map(r => `<option value="${esc(r.name)}">${esc(r.name)} · ${r.mode === 'onepassword' ? 'with 1P' : 'without 1P'} · ${esc(r.provider)}</option>`).join('');
+    if (select) $('runs').value = select;
+  } catch { $('runs').innerHTML = '<option>server offline</option>'; }
+}
+async function start(no1p) {
+  const res = await (await fetch('/api/run', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({no_1password: no1p, auto_approve: $('auto').checked})})).json();
+  if (res.run) { reset(); setTimeout(() => { connect(res.run, false); loadRuns(res.run); }, 400); }
+}
+$('replay').onclick = () => $('runs').value && connect($('runs').value, true);
+$('runBad').onclick = () => start(true);
+$('runGood').onclick = () => start(false);
+$('doneClose').onclick = () => $('done').classList.remove('on');
+$('approveBtn').onclick = async () => {
+  if (!pending) return;
+  await fetch('/api/approve', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(pending)});
+  $('approveNote').textContent = 'Sent…';
+};
+reset();
+const q = new URLSearchParams(location.search);
+loadRuns(q.get('replay') || q.get('run')).then(() => {
+  if (q.get('replay')) connect(q.get('replay'), true);
+  else if (q.get('run')) connect(q.get('run'), false);
+});
+}
+</script>
+</body>
+</html>

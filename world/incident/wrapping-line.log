@@ -1,0 +1,7 @@
+2026-12-12T05:58:01Z INFO  wrapping-line  shift=night elves_on_duty=212 throughput=1840/min
+2026-12-12T06:00:00Z INFO  config-sync    applied config v42 (pushed by: snowstorm-auto-failover)
+2026-12-12T06:00:01Z WARN  wrapping-line  ribbon_feeder.max_workers changed 48 -> 0
+2026-12-12T06:00:03Z ERROR wrapping-line  ribbon_feeder queue depth 1200 and rising, 0 workers available
+2026-12-12T06:00:09Z ERROR wrapping-line  gift wrap timeout (x312) cause=no ribbon workers
+2026-12-12T06:01:12Z ERROR wrapping-line  health check failed: throughput=0/min
+2026-12-12T06:01:12Z INFO  watchdog       restart with last known good config (v41) would restore max_workers=48

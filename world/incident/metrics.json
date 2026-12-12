@@ -1,0 +1,2 @@
+{"wrapping-line": {"throughput_per_min": 0, "queue_depth": 14210, "ribbon_workers": 0, "last_good_config": "v41", "current_config": "v42"},
+ "sleigh-loader": {"throughput_per_min": 610, "queue_depth": 12, "status": "ok"}}
