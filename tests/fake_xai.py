@@ -50,6 +50,10 @@ def validate(body: dict) -> None:
         f = t.get("function", {})
         if t.get("type") != "function" or not f.get("name") or f.get("parameters", {}).get("type") != "object":
             raise BadRequest(f"bad tool schema: {t}")
+    effort = body.get("reasoning_effort")
+    if effort is not None and (effort not in ("low", "medium", "high", "xhigh")
+                               or not body["model"].startswith(("grok-4.7", "grok-4.6", "grok-4.5", "grok-4.3"))):
+        raise BadRequest(f"reasoning_effort {effort!r} is not supported for {body['model']}")
     if "response_format" in body and body["response_format"] != {"type": "json_object"}:
         raise BadRequest("unsupported response_format")
 

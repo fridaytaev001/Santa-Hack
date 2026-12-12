@@ -93,3 +93,15 @@ def model_key_name() -> str:
         if os.environ.get(name):
             return name
     return "XAI_API_KEY" if provider() == "xai" else "OPENAI_API_KEY"
+
+
+# grok-4.7 defaults to "high" reasoning, which is slow on stage. xAI recommends "low" for
+# latency-sensitive agentic use and simple tool calling. Override with REASONING_EFFORT.
+EFFORT_MODELS = ("grok-4.7", "grok-4.6", "grok-4.5", "grok-4.3")
+
+
+def reasoning_effort(model: str) -> str | None:
+    if provider() != "xai" or not model.startswith(EFFORT_MODELS):
+        return None
+    value = os.environ.get("REASONING_EFFORT", "low").strip().lower()
+    return None if value in ("", "default") else value

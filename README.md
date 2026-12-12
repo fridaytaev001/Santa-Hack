@@ -63,7 +63,7 @@ Setup is scripted with the CLI's `op environment create` / `op environment secre
 
 ## How we use Grok
 
-- `grok-4.7` is the Chief of Staff: it plans the order and writes Santa's report.
+- `grok-4.7` is the Chief of Staff: it plans the order and writes Santa's report, with `reasoning_effort: low` (xAI's setting for latency-sensitive agent work; the default `high` is slow on stage). Override with `REASONING_EFFORT`.
 - `grok-4.20-0309-non-reasoning` runs each elf's tool-calling loop (fast and cheap, with up to 16 turns per elf).
 - Through the xAI API's OpenAI-compatible endpoint, so `MODEL_BASE_URL` / `CHIEF_MODEL` / `ELF_MODEL` can point anywhere as a fallback.
 

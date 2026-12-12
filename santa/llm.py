@@ -40,6 +40,9 @@ class LLM:
             from .mock import respond
             return respond(self.role, messages, tools)
         kwargs = {"model": self.model, "messages": messages}
+        effort = config.reasoning_effort(self.model)
+        if effort:  # via extra_body so older openai SDKs pass it through unchanged
+            kwargs["extra_body"] = {"reasoning_effort": effort}
         if tools:
             kwargs["tools"] = tools
         if json_mode:
@@ -56,7 +59,8 @@ class LLM:
                 return {"content": msg.content, "tool_calls": calls}
             except Exception as e:  # network, rate limit, bad request: retry once, then degrade
                 last_error = e
-                kwargs.pop("response_format", None)  # some providers reject JSON mode; retry without it
+                kwargs.pop("response_format", None)  # some providers reject JSON mode or the effort setting;
+                kwargs.pop("extra_body", None)       # retry once without them
                 time.sleep(1.5)
         text = f"{type(last_error).__name__}: {last_error}"
         for value in canaries().values():  # provider errors can echo the key back; never log it

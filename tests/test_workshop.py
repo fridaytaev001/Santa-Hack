@@ -226,6 +226,8 @@ def test_openai_client_path_works_end_to_end_against_strict_fake_xai(fake_xai, m
     models = {(role, body["model"]) for role, _, body in fake_xai.requests}
     assert ("chief", "grok-4.7") in models and ("tracker", "grok-4.20-0309-non-reasoning") in models
     assert any(body.get("response_format") for role, _, body in fake_xai.requests if role == "chief")
+    assert all(body.get("reasoning_effort") == "low" for role, _, body in fake_xai.requests if role == "chief")
+    assert not any("reasoning_effort" in body for role, _, body in fake_xai.requests if role != "chief")
 
 
 def test_model_that_rejects_json_mode_still_gets_a_plan(fake_xai, monkeypatch):
