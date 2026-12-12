@@ -3,7 +3,7 @@
 **Setup before going on stage**
 - Laptop on power, Do Not Disturb on, browser zoom 125%, dashboard open: `python3 -m santa serve` → http://localhost:8765
 - Two tabs ready: `?replay=demo-no-1password` and `?replay=demo-1password` (fallback). Live runs need Wi-Fi and the xAI key.
-- 1Password app unlocked (so `op run` doesn't prompt mid-demo). Approve once in a test run beforehand.
+- 1Password: set auto-lock to "Never" for the demo (locking revokes the CLI approval). Start `santa serve` from the terminal you'll use, and run `python3 -m santa doctor` in that terminal within 10 minutes of going on stage. On macOS/Linux one approval covers every elf started from that terminal; on Windows each sub-shell asks again, so demo from a Mac/Linux laptop or use a service account.
 - Fallback video on the desktop.
 
 **Roles:** Presenter talks. Driver clicks. Replace the numbers below with the ones from the real recorded runs (issue: "Write the 3-minute script against the real runs").

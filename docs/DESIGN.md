@@ -137,7 +137,7 @@ Every line: `{"ts": 1797070000.12, "run": "20261212-1201-ab12", "actor": "tracke
 
 | Risk | Fallback |
 |---|---|
-| Several `op run --environment` processes trigger a biometric prompt each | Approve once per terminal session (desktop app integration keeps you signed in); or use one service account per elf (`OP_SERVICE_ACCOUNT_TOKEN`, scoped to that elf's Environment) |
+| Several `op run --environment` processes trigger a biometric prompt each | **Checked in 1Password's docs (cli/app-integration-security):** on macOS/Linux the approval is tied to the terminal's tty and "extends to sub-shell processes in that window", so one approval covers the Chief and every elf. It lasts 10 min of inactivity (12 h max) and ends when the app locks. On Windows each sub-shell asks again: there, use one service account per elf (`OP_SERVICE_ACCOUNT_TOKEN`, scoped to that elf's Environment) |
 | Grok resists the Krampus note in Run 1 | Tune the wording beforehand; record the run where it falls for it; say so honestly on stage |
 | Venue Wi-Fi or xAI API down | `?replay=` of the committed recorded runs; `PROVIDER=mock` live |
 | xAI key unavailable | `PROVIDER=openai` (or any OpenAI-compatible host) via `MODEL_BASE_URL` |

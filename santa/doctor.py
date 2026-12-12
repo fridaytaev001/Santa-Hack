@@ -50,6 +50,11 @@ def main() -> None:
                "Remove CARD_NUMBER from the tracker Environment")
 
 
+    print("\nBefore the demo: 1Password CLI approval lasts 10 minutes of inactivity in this terminal and ends when "
+          "the 1Password app locks. Start the dashboard from this same terminal, turn off auto-lock, and run doctor "
+          "again just before going on stage.")
+
+
 # Runs in a child under `op run`: prints which secret NAMES arrived. Never values.
 PROBE = ("import json, os, sys; names = sys.argv[1:]; "
          "print(json.dumps(sorted(n for n in names if os.environ.get(n))))")

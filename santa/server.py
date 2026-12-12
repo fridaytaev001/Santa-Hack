@@ -59,7 +59,9 @@ def approve(run: str, request_id: str = None) -> str:
 
 KNOWN_FAILURES = [  # (text in stderr, what to tell the person at the keyboard)
     ("No accounts configured", "1Password CLI is not signed in. In the 1Password app: Settings > Developer > "
-                               "Integrate with 1Password CLI, then run: python3 -m santa doctor"),
+                               "Integrate with 1Password CLI. On macOS 27 also allow your terminal under "
+                               "Privacy & Security > Files & Folders > Data shared by 1Password. "
+                               "Then run: python3 -m santa doctor"),
     ("authorization prompt dismissed", "The 1Password approval prompt was dismissed. Run again and approve it."),
     ("Missing XAI_API_KEY", "No xAI key reached the Chief. Add XAI_API_KEY to the santa-chief Environment."),
     ("Missing OPENAI_API_KEY", "No model key reached the Chief. Add it to the santa-chief Environment."),
