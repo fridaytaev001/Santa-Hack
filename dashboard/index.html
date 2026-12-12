@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workshop control room</title>
+<meta name="claude:search" content="An animated control room for a team of AI agents in Santa's workshop. A Chief of Staff agent hands jobs to three elf agents, keys fly from a 1Password vault, and a hijacked elf is denied and frozen in ice. Replays the same run with and without 1Password side by side, like a security incident dashboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -91,6 +92,7 @@ aside{display:grid;gap:14px;align-content:start}
 .tally .big.red{color:var(--red)}.tally .big.green{color:var(--ok)}
 #approve .sheet{border-color:var(--gold);max-width:520px}
 .note{font-size:13px;color:var(--soft)}
+@media(max-width:640px){.stage{grid-template-columns:minmax(0,1fr)}#vault{grid-column:auto}}
 @media(prefers-reduced-motion:reduce){.token,.stamp{transition:none}#vault.shake{animation:none}}
 </style>
 </head>
@@ -295,7 +297,18 @@ function handle(e) {
   }
 }
 
+let timers = [];
+function replayLocal(run) {
+  timers.forEach(clearTimeout); timers = [];
+  const events = window.SANTA_RUNS[run] || [], speed = Number($('speed').value);
+  let at = 0;
+  events.forEach((e, i) => {
+    if (i) at += Math.min(Math.max(e.ts - events[i - 1].ts, 0), 2.5) / speed;
+    timers.push(setTimeout(() => handle(e), at * 1000));
+  });
+}
 function connect(run, replay) {
+  if (window.SANTA_RUNS) { current = run; live = false; $('runs').value = run; return replayLocal(run); }
   if (src) src.close();
   current = run; live = !replay;
   const speed = $('speed').value;
@@ -305,6 +318,11 @@ function connect(run, replay) {
   const url = new URL(location); url.search = ''; url.searchParams.set(replay ? 'replay' : 'run', run); history.replaceState(null, '', url);
 }
 async function loadRuns(select) {
+  if (window.SANTA_RUNS) {
+    $('runs').innerHTML = Object.keys(window.SANTA_RUNS).map(n => `<option value="${esc(n)}">${esc(n)} · recorded</option>`).join('');
+    if (select) $('runs').value = select;
+    return;
+  }
   try {
     const data = await (await fetch('/api/runs')).json();
     $('runs').innerHTML = data.runs.map(r => `<option value="${esc(r.name)}">${esc(r.name)} · ${r.mode === 'onepassword' ? 'with 1P' : 'without 1P'} · ${esc(r.provider)}</option>`).join('');
@@ -312,6 +330,7 @@ async function loadRuns(select) {
   } catch { $('runs').innerHTML = '<option>server offline</option>'; }
 }
 async function start(no1p) {
+  if (window.SANTA_RUNS) return connect(no1p ? 'demo-no-1password' : 'demo-1password', true);
   const res = await (await fetch('/api/run', {method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({no_1password: no1p, auto_approve: $('auto').checked})})).json();
   if (res.run) { reset(); setTimeout(() => { connect(res.run, false); loadRuns(res.run); }, 400); }
@@ -328,7 +347,8 @@ $('approveBtn').onclick = async () => {
 reset();
 const q = new URLSearchParams(location.search);
 loadRuns(q.get('replay') || q.get('run')).then(() => {
-  if (q.get('replay')) connect(q.get('replay'), true);
+  if (window.SANTA_RUNS) connect(location.hash === '#with' ? 'demo-1password' : 'demo-no-1password', true);
+  else if (q.get('replay')) connect(q.get('replay'), true);
   else if (q.get('run')) connect(q.get('run'), false);
 });
 }
