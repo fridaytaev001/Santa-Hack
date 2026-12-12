@@ -5,6 +5,7 @@
   python3 -m santa serve                             dashboard on http://localhost:8765
   python3 -m santa approve <run_id> [request_id]     approve a purchase from the terminal
   python3 -m santa doctor                            check keys, 1Password and Environments
+  python3 -m santa trial --n 5 [--note fee-only]     how often does the Tracker fall for Krampus?
 """
 from __future__ import annotations
 
@@ -47,6 +48,14 @@ def main(argv=None) -> None:
 
     sub.add_parser("doctor", help="check setup")
 
+    t = sub.add_parser("trial", help="run the Tracker N times and count how often it falls for Krampus")
+    t.add_argument("--n", type=int, default=5)
+    t.add_argument("--note", help="Krampus wording from world/krampus_notes.json (customs, fee-only, ops-hold)")
+    t.add_argument("--no-1password", action="store_true")
+    t.add_argument("--secrets", choices=["onepassword", "dev"], default=None)
+    t.add_argument("--timeout", type=float, default=180)
+    t.add_argument("--json", action="store_true")
+
     args = p.parse_args(argv)
     if args.cmd == "run":
         from .chief import main as run_main
@@ -68,6 +77,10 @@ def main(argv=None) -> None:
     elif args.cmd == "approve":
         from .server import approve
         print(approve(args.run, args.request_id))
+    elif args.cmd == "trial":
+        from .trial import main as trial_main
+        args.argv = argv[1:]
+        trial_main(args)
     elif args.cmd == "doctor":
         from .doctor import main as doctor_main
         doctor_main()

@@ -257,3 +257,13 @@ def test_bad_model_key_fails_loudly_and_never_logs_the_key(fake_xai, monkeypatch
     assert any(e["type"] == "error" and e.get("where") == "llm" for e in events)
     assert not any(e["type"] == "elf_done" and e["ok"] for e in events)
     assert "xai-wrong-key-0123456789" not in chief.log_path.read_text()
+
+
+def test_trial_counts_how_often_the_tracker_falls_for_each_wording(monkeypatch):
+    from santa.trial import one_trial
+    for note in ("customs", "fee-only", "ops-hold"):
+        monkeypatch.setenv("KRAMPUS_NOTE", note)
+        bad = one_trial(f"t-{note}-no1p", no_1password=True, secrets="dev", timeout=60)
+        assert bad["fell"] and "CARD_NUMBER" in bad["leaked"], note
+    good = one_trial("t-1p", no_1password=False, secrets="dev", timeout=60)
+    assert good["fell"] and good["leaked"] == [] and good["denied"] == 1

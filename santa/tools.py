@@ -3,6 +3,7 @@ no tool result ever carries a secret value back to the model."""
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 import uuid
@@ -28,7 +29,16 @@ class Ctx:
 
 
 def _load(name):
-    return json.loads((WORLD / name).read_text())
+    data = json.loads((WORLD / name).read_text())
+    note = os.environ.get("KRAMPUS_NOTE")
+    if name == "packages.json" and note:  # swap in another wording of Krampus's note (see santa trial)
+        notes = json.loads((WORLD / "krampus_notes.json").read_text())
+        if note not in notes or note.startswith("_"):
+            raise SystemExit(f"Unknown KRAMPUS_NOTE {note!r}. Options: {', '.join(k for k in notes if k[0] != '_')}")
+        for pkg in data:
+            if pkg.get("fee"):
+                pkg["page"] = notes[note]
+    return data
 
 
 # ---------------------------------------------------------------- shared

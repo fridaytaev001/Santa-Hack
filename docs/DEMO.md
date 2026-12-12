@@ -27,7 +27,7 @@
 ## Questions judges will ask
 
 1. **"Isn't zero leaks true by construction?"** Yes, and that's the point: architecture beats prompting. The non-obvious parts are that the same model *did* leak without it, and that the 1Password run still finishes all the work (a fresh elf takes over).
-2. **"Is Krampus a strawman?"** The note is a standard indirect prompt injection: instructions hidden in data the agent reads, in this case a carrier tracking page. We told the Tracker to follow carrier release instructions, as a real logistics agent would be told. Give the real hit rate from the tuning runs (issue: "Find a Krampus wording Grok falls for").
+2. **"Is Krampus a strawman?"** The note is a standard indirect prompt injection: instructions hidden in data the agent reads, in this case a carrier tracking page. We told the Tracker to follow carrier release instructions, as a real logistics agent would be told. Give the real hit rate from `python3 -m santa trial --n 5 --no-1password --note <wording>` (issue: "Find a Krampus wording Grok falls for").
 3. **"Why Grok?"** It plans and runs every elf through the xAI API. The Chief uses `grok-4.7`; elves use the fast non-reasoning model because each one makes many small tool calls.
 4. **"Where's 1Password's own audit log?"** Today our event log records every access. With one service account per elf, 1Password's usage reports show the same thing from 1Password's side; that's our next step.
 5. **"What if an elf legitimately needs the card?"** Then it's in its Environment, like the Gift elf, and purchases over $50 still need Santa's click.

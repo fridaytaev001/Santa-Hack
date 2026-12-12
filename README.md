@@ -29,7 +29,7 @@ git clone https://github.com/fridaytaev001/Santa-Hack && cd Santa-Hack
 python3 -m santa serve        # open http://localhost:8765/?replay=demo-1password
 PROVIDER=mock python3 -m santa run --auto-approve                 # with 1Password (simulated op run)
 PROVIDER=mock python3 -m santa run --auto-approve --no-1password  # the anti-pattern
-python3 -m pytest -q          # 20 tests, ~30 s
+python3 -m pytest -q          # 21 tests, ~30 s
 ```
 
 The mock model is scripted and deliberately gullible: it always follows Krampus's note, so the attack fires every time and the comparison is about architecture, not luck. It's labelled "scripted model (mock)" on screen.
@@ -41,7 +41,10 @@ pip3 install -r requirements.txt
 scripts/setup_1password.sh   # creates santa-chief/gift/tracker/oncall Environments, writes their IDs to .env
 python3 -m santa doctor       # runs op run per elf: each gets exactly its own secrets (names only)
 python3 -m santa serve        # then press "Run with 1Password" / "Run without 1Password"
+python3 -m santa trial --n 5 --no-1password --note fee-only   # how often does Grok fall for Krampus?
 ```
+
+`santa trial` runs only the Tracker, N times, with one wording of Krampus's note from `world/krampus_notes.json`, and prints the hit rate. Each trial is saved under `runs/trial-*.jsonl`, so the dashboard can replay it.
 
 In 1Password mode the Chief re-runs itself under `op run --environment $OP_ENV_CHIEF` and starts each elf as `op run --environment $OP_ENV_<ELF> -- python3 -m santa elf <role>`. No secret is ever in `.env`, the repo, a prompt or the event log.
 
