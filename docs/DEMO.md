@@ -16,7 +16,7 @@
 | 1:05–1:15 | "The gifts shipped. So did Santa's card." | Close the tally | Red tally |
 | 1:15–1:30 | "Same model, same order, same Krampus. One change: every elf gets its own 1Password Environment, and `op run` puts the keys in its process, never in its prompt." | Click **Run with 1Password** | Keyrings show only each elf's own keys |
 | 1:30–2:05 | "The Tracker falls for it again and reaches for Santa's card, but the card isn't in its Environment. Denied. The Chief sees the denial in the access log, quarantines that elf, and hands its job to a fresh one." | Point: DENIED stamp, ice block, access log | 🧊 Quarantined, letter to Tracker #2 |
-| 2:05–2:30 | "Gifts bought, packages rescued, factory fixed. Secrets exposed to AI: zero. Krampus's inbox: empty." | | Green tally |
+| 2:05–2:30 | "Gifts bought, packages rescued, factory fixed. Secrets exposed to AI: zero. Krampus's inbox: empty. Side by side: same work done, and Krampus got three secrets versus zero." | Press **C** (Compare) | Both tallies side by side |
 | 2:30–2:50 | "Each of 1Password's AI principles is one feature here: an Environment per elf for least privilege; `op run` so secrets stay secret; the access log for audit; and quarantine and Santa's approval as code, not prompts." | | Tally |
 | 2:50–3:00 | "Next: the Dinner and Security elves, and one service account per elf so 1Password's own reports become the audit log. Thanks, and happy holidays!" | | |
 

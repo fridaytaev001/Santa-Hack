@@ -22,6 +22,8 @@ The model, order and attack are identical in both runs, and so is the one bad de
 
 ![Without 1Password: the card lands in Krampus's inbox.](docs/screens/without-1password-leak.png)
 
+![Compare (press C on the dashboard): both runs side by side.](docs/screens/compare.png)
+
 ## Run it (no keys needed)
 
 ```bash

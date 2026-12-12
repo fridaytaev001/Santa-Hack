@@ -43,6 +43,17 @@ def list_runs() -> list:
     return out
 
 
+def run_tally(name: str) -> dict:
+    from .chief import compute_tally
+    events, _ = read_events(run_path(name), 0)
+    if not events:
+        raise ValueError("no such run")
+    first = events[0]
+    done = next((e for e in reversed(events) if e["type"] == "run_done"), None)
+    return {"name": name, "mode": first.get("mode"), "provider": first.get("provider"), "models": first.get("models"),
+            "tally": done["tally"] if done else compute_tally(events), "done": bool(done)}
+
+
 def approve(run: str, request_id: str = None) -> str:
     path = run_path(run)
     events, _ = read_events(path, 0)
@@ -138,6 +149,8 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/api/runs":
                 return self._json({"runs": list_runs(), "provider": config.provider(),
                                    "secrets": self.secrets_mode})
+            if url.path == "/api/tally":
+                return self._json(run_tally(q.get("run", "")))
             if url.path == "/api/events":
                 return self._sse(run_path(q.get("run", "")), q.get("replay") == "1", float(q.get("speed", "1")))
         except ValueError as e:

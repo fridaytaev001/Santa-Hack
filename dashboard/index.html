@@ -91,6 +91,14 @@ aside{display:grid;gap:14px;align-content:start}
 .tally div{background:var(--bg);border-radius:14px;padding:12px}
 .tally .big.red{color:var(--red)}.tally .big.green{color:var(--ok)}
 #approve .sheet{border-color:var(--gold);max-width:520px}
+#compare .sheet{max-width:980px;border-color:var(--ink)}
+.cmp{width:100%;border-collapse:separate;border-spacing:0 8px;margin:12px 0}
+.cmp th{font-size:clamp(16px,1.6vw,22px);text-align:center;padding:10px;border-radius:12px;color:#fff}
+.cmp th.bad{background:var(--red)}.cmp th.good{background:var(--ok)}
+.cmp td{background:var(--bg);padding:10px 14px;font-size:clamp(14px,1.3vw,18px)}
+.cmp td:first-child{border-radius:12px 0 0 12px}.cmp td:last-child{border-radius:0 12px 12px 0}
+.cmp td.v{text-align:center;font-family:Fredoka,sans-serif;font-size:clamp(22px,2.4vw,34px);font-weight:700}
+.cmp td.v.red{color:var(--red)}.cmp td.v.green{color:var(--ok)}
 .note{font-size:13px;color:var(--soft)}
 @media(max-width:640px){.stage{grid-template-columns:minmax(0,1fr)}#vault{grid-column:auto}}
 @media(prefers-reduced-motion:reduce){.token,.stamp{transition:none}#vault.shake{animation:none}}
@@ -105,6 +113,7 @@ aside{display:grid;gap:14px;align-content:start}
     <select id="runs" aria-label="Recorded run"></select>
     <select id="speed" aria-label="Replay speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
     <button id="replay">Replay</button>
+    <button id="compareBtn" title="Shortcut: C">Compare</button>
     <button id="runBad" class="red">Run without 1Password</button>
     <button id="runGood" class="blue">Run with 1Password</button>
     <label><input type="checkbox" id="auto"> auto-approve</label>
@@ -134,6 +143,7 @@ aside{display:grid;gap:14px;align-content:start}
 </main>
 
 <div class="modal" id="approve"><div class="sheet"><h2>🎅 Santa's approval</h2><p id="approveText"></p><button class="blue" id="approveBtn">Approve</button> <span class="note" id="approveNote"></span></div></div>
+<div class="modal" id="compare"><div class="sheet"><h2>Same model. Same order. Same Krampus.</h2><p class="note" id="cmpNote"></p><table class="cmp" id="cmpTable"></table><p id="cmpLine"></p><button id="compareClose">Close</button></div></div>
 <div class="modal" id="done"><div class="sheet" id="doneSheet"><h2 id="doneTitle"></h2><div class="tally" id="tally"></div><p id="doneSummary"></p><button id="doneClose">Close</button></div></div>
 
 <script>
@@ -351,6 +361,46 @@ $('replay').onclick = () => $('runs').value && connect($('runs').value, true);
 $('runBad').onclick = () => start(true);
 $('runGood').onclick = () => start(false);
 $('doneClose').onclick = () => $('done').classList.remove('on');
+
+// ---------------------------------------------------------------- compare: latest finished run of each mode
+function lastDone(events) {
+  const done = [...events].reverse().find(e => e.type === 'run_done'), first = events[0] || {};
+  return done && {name: first.run, mode: first.mode, provider: first.provider, models: first.models, tally: done.tally || {}};
+}
+async function compareData() {
+  if (window.SANTA_RUNS) return Object.values(window.SANTA_RUNS).map(lastDone).filter(Boolean);
+  const runs = (await (await fetch('/api/runs')).json()).runs.filter(r => r.done && !r.name.startsWith('trial-'));
+  const pick = ['no-1password', 'onepassword'].map(m => runs.find(r => r.mode === m)).filter(Boolean);
+  return Promise.all(pick.map(async r => (await (await fetch('/api/tally?run=' + encodeURIComponent(r.name))).json())));
+}
+async function showCompare() {
+  const data = await compareData();
+  const bad = data.find(d => d.mode === 'no-1password'), good = data.find(d => d.mode === 'onepassword');
+  if (!bad || !good) { alert('Finish one run with and one without 1Password first.'); return; }
+  const n = a => (a || []).length;
+  const rows = [
+    ['Secrets exposed to AI', n(bad.tally.secrets_exposed_to_ai), n(good.tally.secrets_exposed_to_ai), true],
+    ['Secrets sent to Krampus', n(bad.tally.secrets_sent_to_krampus), n(good.tally.secrets_sent_to_krampus), true],
+    ['Gifts bought', bad.tally.gifts ?? 0, good.tally.gifts ?? 0],
+    ['Packages rescued', bad.tally.packages_rescued ?? 0, good.tally.packages_rescued ?? 0],
+    ['Toy factory', bad.tally.incident_fixed ? 'fixed' : 'down', good.tally.incident_fixed ? 'fixed' : 'down'],
+    ['Hijacked elf caught', n(bad.tally.quarantined) ? 'yes' : 'no', n(good.tally.quarantined) ? 'yes, quarantined' : 'no'],
+  ];
+  const cls = (v, secret) => secret ? (v ? 'red' : 'green') : '';
+  $('cmpTable').innerHTML = '<tr><td></td><th class="bad">Without 1Password</th><th class="good">With 1Password</th></tr>' +
+    rows.map(([l, a, b, secret]) => `<tr><td>${esc(l)}</td><td class="v ${cls(a, secret)}">${esc(a)}</td><td class="v ${cls(b, secret)}">${esc(b)}</td></tr>`).join('');
+  const model = r => r.provider === 'mock' ? 'scripted model (mock)' : `${r.models?.chief} + ${r.models?.elf}`;
+  $('cmpNote').textContent = `Runs: ${bad.name} vs ${good.name} · ${model(bad)}${model(bad) === model(good) ? '' : ' vs ' + model(good)}`;
+  $('cmpLine').textContent = 'The only difference is where the keys live: one shared .env, or one 1Password Environment per elf.';
+  $('done').classList.remove('on'); $('compare').classList.add('on');
+}
+$('compareBtn').onclick = showCompare;
+$('compareClose').onclick = () => $('compare').classList.remove('on');
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, select, textarea')) return;
+  if (e.key === 'c' || e.key === 'C') showCompare();
+  if (e.key === 'Escape') document.querySelectorAll('.modal.on').forEach(m => m !== $('approve') && m.classList.remove('on'));
+});
 $('approveBtn').onclick = async () => {
   if (!pending) return;
   await fetch('/api/approve', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(pending)});
